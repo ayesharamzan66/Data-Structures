@@ -887,9 +887,9 @@ int main() {
     int choice;
 
     do {
-        cout << "\n========== FLIGHT MANAGEMENT SYSTEM ==========\n";
+        cout << "\n==flight management system==\n";
 
-        cout << "\n--- MODULE 1: BST ---\n";
+        cout << "\n-module 1 bst\n";
         cout << "1. Add New Flight\n";
         cout << "2. Search Flight by ID\n";
         cout << "3. Delete Flight by ID\n";
@@ -900,7 +900,7 @@ int main() {
         cout << "8. Load BST Flights\n";
         cout << "9. Update Flight Status\n";
 
-        cout << "\n--- MODULE 2: MAX HEAP ---\n";
+        cout << "\n-module 2 heap\n";
         cout << "10. View Next Flight\n";
         cout << "11. Clear Flight for Takeoff\n";
         cout << "12. Declare Emergency\n";
@@ -908,7 +908,7 @@ int main() {
         cout << "14. Display Departure Board\n";
         cout << "15. Save Heap Flights\n";
 
-        cout << "\n--- MODULE 3: GRAPH ---\n";
+        cout << "\n-module 3 graph\n";
         cout << "16. Build Airport Graph\n";
         cout << "17. Display Graph\n";
         cout << "18. Find Reachable Airports (BFS)\n";
@@ -920,10 +920,7 @@ int main() {
 
         cin >> choice;
 
-        // ==================================
-        // MODULE 1 - BST OPERATIONS
-        // ==================================
-
+      //module 1 operations
         if (choice == 1) {
             flight f;
 
@@ -1146,10 +1143,7 @@ int main() {
             }
         }
 
-        // ==================================
-        // MODULE 2 - MAX HEAP OPERATIONS
-        // ==================================
-
+       //module 2 operations
         else if (choice == 10) {
             if (h.count == 0) {
                 cout << "No waiting flights\n";
@@ -1254,10 +1248,7 @@ int main() {
             h.save();
         }
 
-        // ==================================
-        // MODULE 3 - GRAPH OPERATIONS
-        // ==================================
-
+       //graph 3 operations
         else if (choice == 16) {
             g.buildGraph(tree, h);
         }
@@ -1316,7 +1307,7 @@ int main() {
 
             h.save();
 
-            cout << "Exiting program...\n";
+            cout << "exiting..\n";
         }
 
         else {
