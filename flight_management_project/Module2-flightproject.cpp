@@ -80,7 +80,7 @@ struct maxheap
         return a.id < b.id; // smaller id first on tie
     }
 
-    void heapifyup(int child)
+    void heapifyup(int child)    // jb last m hm insert krty hn
     {
         while (child > 1)
         {
@@ -96,7 +96,7 @@ struct maxheap
         }
     }
 
-    void heapifydown(int parent)
+    void heapifydown(int parent)    //tb jb root mn hm last dalty hn 
     {
         while (true)
         {
@@ -106,25 +106,13 @@ struct maxheap
 
             if (left <= count && highpriority(f[left], f[largest]))
                 largest = left;
-            if (right <= count && highpriority(f[right], f[largest])) // '<+' typo fix kar ke '<=' kiya
+            if (right <= count && highpriority(f[right], f[largest])) 
                 largest = right;
             if (largest == parent)
                 break;
 
             swapflight(parent, largest);
             parent = largest;
-        }
-    }
-    void buildmaxheap()
-    {
-        for (int i = 1; i <= count; i++)
-        {
-            calcpriority(f[i]);
-        }
-
-        for (int i = count / 2; i >= 1; i--)
-        {
-            heapifydown(i);
         }
     }
 
@@ -182,7 +170,6 @@ struct maxheap
 
             if (count < 100 && searchflight(heap.id) == -1)
             {
-                calcpriority(heap);
                 count++;
                 f[count] = heap;
                 heapifyup(count);
