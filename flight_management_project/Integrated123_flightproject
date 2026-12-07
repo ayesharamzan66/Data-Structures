@@ -1,0 +1,1329 @@
+
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+struct flight {
+    int id, deptime, arrtime, ticketprice;
+    int delaymin, duration, priority;
+    string source, destination, airline, status;
+};
+
+struct Node {    //module 1 - bst
+    flight key;
+    Node *left, *right, *p;
+
+    Node(flight value) {
+        key = value;
+        left = nullptr;
+        right = nullptr;
+        p = nullptr;
+    }
+};
+
+class BST {
+public:
+    Node *root;
+
+    BST() {
+        root = nullptr;
+    }
+
+    void insert(flight key) {
+        Node *z = new Node(key);
+        Node *y = nullptr;
+        Node *x = root;
+
+        while (x != nullptr) {
+            y = x;
+
+            if (z->key.id < x->key.id)
+                x = x->left;
+            else
+                x = x->right;
+        }
+
+        z->p = y;
+
+        if (y == nullptr)
+            root = z;
+        else if (z->key.id < y->key.id)
+            y->left = z;
+        else
+            y->right = z;
+    }
+
+    Node *search(int key) {
+        Node *x = root;
+
+        while (x != nullptr && x->key.id != key) {
+            if (key < x->key.id)
+                x = x->left;
+            else
+                x = x->right;
+        }
+
+        return x;
+    }
+
+    Node *minimum(Node *x) {
+        while (x->left != nullptr)
+            x = x->left;
+
+        return x;
+    }
+
+    void display(Node *x) {
+        if (x != nullptr) {
+            display(x->left);
+
+            cout << "\nFlight ID: " << x->key.id;
+            cout << "\nSource: " << x->key.source;
+            cout << "\nDestination: " << x->key.destination;
+            cout << "\nAirline: " << x->key.airline;
+            cout << "\nDeparture: " << x->key.deptime;
+            cout << "\nArrival: " << x->key.arrtime;
+            cout << "\nDuration: " << x->key.duration;
+            cout << "\nTicket Price: " << x->key.ticketprice;
+            cout << "\nDelay: " << x->key.delaymin;
+            cout << "\nStatus: " << x->key.status << "\n";
+
+            display(x->right);
+        }
+    }
+
+    void transplant(Node *u, Node *v) {
+        if (u->p == nullptr)
+            root = v;
+        else if (u == u->p->left)
+            u->p->left = v;
+        else
+            u->p->right = v;
+
+        if (v != nullptr)
+            v->p = u->p;
+    }
+
+    void deleteNode(int key) {
+        Node *z = search(key);
+
+        if (z == nullptr) {
+            cout << "Key not found.\n";
+            return;
+        }
+
+        if (z->left == nullptr) {
+            transplant(z, z->right);
+        }
+        else if (z->right == nullptr) {
+            transplant(z, z->left);
+        }
+        else {
+            Node *y = minimum(z->right);
+
+            if (y->p == z) {
+                transplant(z, y);
+
+                y->left = z->left;
+                y->left->p = y;
+            }
+            else {
+                transplant(y, y->right);
+
+                y->right = z->right;
+                y->right->p = y;
+
+                transplant(z, y);
+
+                y->left = z->left;
+                y->left->p = y;
+            }
+        }
+
+        delete z;
+    }
+
+    void routesearch(Node *x, string source, string destination) {
+        if (x == nullptr)
+            return;
+
+        routesearch(x->left, source, destination);
+
+        if (x->key.source == source &&
+            x->key.destination == destination) {
+
+            cout << "\nFlight ID: " << x->key.id;
+            cout << "\nFrom: " << x->key.source;
+            cout << "\nTo: " << x->key.destination;
+            cout << "\nAirline: " << x->key.airline;
+            cout << "\nTicket Price: " << x->key.ticketprice << "\n";
+        }
+
+        routesearch(x->right, source, destination);
+    }
+
+    void savefromBST(Node *x, ofstream &file) {
+        if (x == nullptr)
+            return;
+
+        savefromBST(x->left, file);
+
+        file << x->key.id << ","
+             << x->key.source << ","
+             << x->key.destination << ","
+             << x->key.airline << ","
+             << x->key.deptime << ","
+             << x->key.arrtime << ","
+             << x->key.duration << ","
+             << x->key.ticketprice << ","
+             << x->key.delaymin << ","
+             << x->key.status << endl;
+
+        savefromBST(x->right, file);
+    }
+
+    void loadfromBST() {
+        ifstream file("flights.txt");
+
+        if (!file.is_open()) {
+            cout << "BST file not found\n";
+            return;
+        }
+
+        flight f;
+
+        while (file >> f.id) {
+            file.ignore();
+
+            getline(file, f.source, ',');
+            getline(file, f.destination, ',');
+            getline(file, f.airline, ',');
+
+            file >> f.deptime;
+            file.ignore();
+
+            file >> f.arrtime;
+            file.ignore();
+
+            file >> f.duration;
+            file.ignore();
+
+            file >> f.ticketprice;
+            file.ignore();
+
+            file >> f.delaymin;
+            file.ignore();
+
+            getline(file, f.status);
+
+            if (search(f.id) == nullptr)
+                insert(f);
+        }
+
+        file.close();
+        cout << "BST flights loaded\n";
+    }
+};
+
+class maxheap {    //module 2 
+public:
+    flight f[101];
+    int count;
+
+    maxheap() {
+        count = 0;
+    }
+
+    void calcpriority(flight &fl) {
+        if (fl.status == "Emergency")
+            fl.priority = 300 + fl.delaymin;
+        else if (fl.status == "Delayed")
+            fl.priority = 200 + fl.delaymin;
+        else
+            fl.priority = 100 + fl.delaymin;
+    }
+
+    int searchflight(int id) {
+        for (int i = 1; i <= count; i++) {
+            if (f[i].id == id)
+                return i;
+        }
+
+        return -1;
+    }
+
+    void swapflight(int a, int b) {
+        flight temp = f[a];
+        f[a] = f[b];
+        f[b] = temp;
+    }
+
+    bool highpriority(flight a, flight b) {
+        if (a.priority != b.priority)
+            return a.priority > b.priority;
+
+        if (a.deptime != b.deptime)
+            return a.deptime < b.deptime;
+
+        return a.id < b.id;
+    }
+
+    void heapifyup(int child) {
+        while (child > 1) {
+            int parent = child / 2;
+
+            if (highpriority(f[child], f[parent])) {
+                swapflight(child, parent);
+                child = parent;
+            }
+            else
+                break;
+        }
+    }
+
+    void heapifydown(int parent) {
+        while (true) {
+            int left = 2 * parent;
+            int right = 2 * parent + 1;
+            int largest = parent;
+
+            if (left <= count &&
+                highpriority(f[left], f[largest]))
+                largest = left;
+
+            if (right <= count &&
+                highpriority(f[right], f[largest]))
+                largest = right;
+
+            if (largest == parent)
+                break;
+
+            swapflight(parent, largest);
+            parent = largest;
+        }
+    }
+
+    void insertflight(flight newfl) {
+        if (count == 100) {
+            cout << "Heap is full\n";
+            return;
+        }
+
+        if (searchflight(newfl.id) != -1) {
+            cout << "Flight already exists in heap\n";
+            return;
+        }
+
+        calcpriority(newfl);
+
+        count++;
+        f[count] = newfl;
+
+        heapifyup(count);
+    }
+
+    // Remove any flight from heap
+    void removeFlight(int id) {
+        int index = searchflight(id);
+
+        if (index == -1)
+            return;
+
+        f[index] = f[count];
+        count--;
+
+        if (index <= count) {
+            heapifyup(index);
+            heapifydown(index);
+        }
+    }
+
+    // Update flight and restore heap order
+    void updateFlight(flight fl) {
+        int index = searchflight(fl.id);
+
+        if (index == -1) {
+            insertflight(fl);
+            return;
+        }
+
+        calcpriority(fl);
+        f[index] = fl;
+
+        heapifyup(index);
+        heapifydown(index);
+    }
+
+    void heapextract() {
+        if (count == 0) {
+            cout << "Heap is empty\n";
+            return;
+        }
+
+        cout << "Flight " << f[1].id
+             << " cleared for takeoff\n";
+
+        f[1] = f[count];
+        count--;
+
+        if (count > 0)
+            heapifydown(1);
+    }
+
+    int calcarrival(int deptime, int duration, int delaymin) {
+        int hours = deptime / 100;
+        int minutes = deptime % 100;
+        int departure = hours * 60 + minutes;
+
+        int durhours = duration / 100;
+        int durmin = duration % 100;
+        int totalduration = durhours * 60 + durmin;
+
+        int arrival = departure + totalduration + delaymin;
+
+        int arrhrs = (arrival / 60) % 24;
+        int arrmin = arrival % 60;
+
+        return arrhrs * 100 + arrmin;
+    }
+
+    void save() {
+        ofstream file("priority_flights.txt");
+
+        if (!file.is_open()) {
+            cout << "File cannot open\n";
+            return;
+        }
+
+        for (int i = 1; i <= count; i++) {
+            file << f[i].id << ","
+                 << f[i].source << ","
+                 << f[i].destination << ","
+                 << f[i].airline << ","
+                 << f[i].deptime << ","
+                 << f[i].duration << ","
+                 << f[i].ticketprice << ","
+                 << f[i].status << ","
+                 << f[i].delaymin << ","
+                 << f[i].priority << endl;
+        }
+
+        file.close();
+        cout << "Heap flights saved\n";
+    }
+
+    void load() {
+        ifstream file("priority_flights.txt");
+
+        if (!file.is_open()) {
+            cout << "Priority file not found\n";
+            return;
+        }
+
+        flight heap;
+
+        while (file >> heap.id) {
+            file.ignore();
+
+            getline(file, heap.source, ',');
+            getline(file, heap.destination, ',');
+            getline(file, heap.airline, ',');
+
+            file >> heap.deptime;
+            file.ignore();
+
+            file >> heap.duration;
+            file.ignore();
+
+            file >> heap.ticketprice;
+            file.ignore();
+
+            getline(file, heap.status, ',');
+
+            file >> heap.delaymin;
+            file.ignore();
+
+            file >> heap.priority;
+
+            if (count < 100 && searchflight(heap.id) == -1) {
+                calcpriority(heap);
+
+                count++;
+                f[count] = heap;
+
+                heapifyup(count);
+            }
+        }
+
+        file.close();
+        cout << "Heap flights loaded\n";
+    }
+
+    void displayBoard() {
+        if (count == 0) {
+            cout << "No flights\n";
+            return;
+        }
+
+        maxheap temp = *this;
+
+        while (temp.count > 0) {
+            flight fl = temp.f[1];
+
+            cout << "\nFlight ID: " << fl.id;
+            cout << "\nFrom: " << fl.source;
+            cout << "\nTo: " << fl.destination;
+            cout << "\nAirline: " << fl.airline;
+            cout << "\nDeparture: " << fl.deptime;
+            cout << "\nArrival: "
+                 << temp.calcarrival(fl.deptime,
+                                     fl.duration,
+                                     fl.delaymin);
+            cout << "\nStatus: " << fl.status;
+            cout << "\nPriority: " << fl.priority << "\n";
+
+            temp.f[1] = temp.f[temp.count];
+            temp.count--;
+
+            if (temp.count > 0)
+                temp.heapifydown(1);
+        }
+    }
+};
+
+struct Edge {    // module 3 
+    int destination, flightID;
+    Edge *next;
+
+    Edge(int d, int id) {
+        destination = d;
+        flightID = id;
+        next = nullptr;
+    }
+};
+
+class Graph {
+public:
+    string airport[100];
+    Edge *head[100];
+    int V;
+
+    Graph() {
+        V = 0;
+
+        for (int i = 0; i < 100; i++)
+            head[i] = nullptr;
+    }
+
+    int getIndex(string name) {
+        for (int i = 0; i < V; i++) {
+            if (airport[i] == name)
+                return i;
+        }
+
+        return -1;
+    }
+
+    int addAirport(string name) {
+        int index = getIndex(name);
+
+        if (index != -1)
+            return index;
+
+        if (V == 100)
+            return -1;
+
+        airport[V] = name;
+        head[V] = nullptr;
+        V++;
+
+        return V - 1;
+    }
+
+    void addEdge(int s, int d, int id) {
+        Edge *n = new Edge(d, id);
+
+        if (head[s] == nullptr ||
+            id < head[s]->flightID) {
+
+            n->next = head[s];
+            head[s] = n;
+            return;
+        }
+
+        Edge *p = head[s];
+
+        while (p->next != nullptr &&
+               p->next->flightID < id)
+            p = p->next;
+
+        n->next = p->next;
+        p->next = n;
+    }
+
+    void clearGraph() {
+        for (int i = 0; i < V; i++) {
+            Edge *p = head[i];
+
+            while (p != nullptr) {
+                Edge *temp = p;
+                p = p->next;
+                delete temp;
+            }
+
+            head[i] = nullptr;
+        }
+
+        V = 0;
+    }
+
+    // Build graph using active heap flights
+    void buildGraph(BST &tree, maxheap &h) {
+        clearGraph();
+
+        for (int i = 1; i <= h.count; i++) {
+            int id = h.f[i].id;
+
+            Node *f = tree.search(id);
+
+            if (f == nullptr)
+                continue;
+
+            if (f->key.status == "Cancelled" ||
+                f->key.status == "cancelled")
+                continue;
+
+            int s = addAirport(f->key.source);
+            int d = addAirport(f->key.destination);
+
+            if (s != -1 && d != -1)
+                addEdge(s, d, id);
+        }
+
+        cout << "Graph built successfully!\n";
+    }
+
+    void displayGraph(BST &tree) {
+        if (V == 0) {
+            cout << "Graph is empty\n";
+            return;
+        }
+
+        for (int i = 0; i < V; i++) {
+            cout << airport[i] << " : ";
+
+            Edge *p = head[i];
+
+            while (p != nullptr) {
+                Node *f = tree.search(p->flightID);
+
+                if (f != nullptr) {
+                    cout << "Flight " << p->flightID
+                         << " -> "
+                         << airport[p->destination] << " ";
+                }
+
+                p = p->next;
+            }
+
+            cout << endl;
+        }
+    }
+
+    // BFS - Reachable Airports
+    void reachableAirports(string name) {
+        int s = getIndex(name);
+
+        if (s == -1) {
+            cout << "Airport not found\n";
+            return;
+        }
+
+        bool visited[100] = {false};
+        int q[100], front = 0, rear = 0;
+
+        visited[s] = true;
+        q[rear++] = s;
+
+        cout << "\nReachable Airports:\n";
+
+        while (front < rear) {
+            int current = q[front++];
+
+            Edge *p = head[current];
+
+            while (p != nullptr) {
+                int next = p->destination;
+
+                if (!visited[next]) {
+                    visited[next] = true;
+                    q[rear++] = next;
+
+                    cout << airport[next] << endl;
+                }
+
+                p = p->next;
+            }
+        }
+    }
+
+    // BFS - Fewest Leg Route
+    void fewestLegRoute(string from, string to, BST &tree) {
+        int s = getIndex(from);
+        int dest = getIndex(to);
+
+        if (s == -1 || dest == -1) {
+            cout << "Airport not found\n";
+            return;
+        }
+
+        bool visited[100] = {false};
+
+        int parent[100];
+        int distance[100];
+        int flight[100];
+
+        for (int i = 0; i < V; i++) {
+            parent[i] = -1;
+            distance[i] = -1;
+            flight[i] = -1;
+        }
+
+        int q[100], front = 0, rear = 0;
+
+        visited[s] = true;
+        distance[s] = 0;
+        q[rear++] = s;
+
+        while (front < rear) {
+            int current = q[front++];
+
+            Edge *p = head[current];
+
+            while (p != nullptr) {
+                int next = p->destination;
+
+                if (!visited[next]) {
+                    visited[next] = true;
+
+                    parent[next] = current;
+                    distance[next] = distance[current] + 1;
+                    flight[next] = p->flightID;
+
+                    q[rear++] = next;
+                }
+
+                p = p->next;
+            }
+        }
+
+        if (distance[dest] == -1) {
+            cout << "No route available\n";
+            return;
+        }
+
+        int path[100], flights[100], n = 0;
+        int current = dest;
+
+        path[n++] = current;
+
+        while (current != s) {
+            flights[n - 1] = flight[current];
+
+            current = parent[current];
+            path[n++] = current;
+        }
+
+        int fare = 0;
+
+        cout << "\nFewest Leg Route:\n";
+
+        for (int i = n - 1; i >= 0; i--) {
+            cout << airport[path[i]];
+
+            if (i > 0) {
+                int id = flights[i - 1];
+
+                cout << " --Flight " << id << "--> ";
+
+                Node *f = tree.search(id);
+
+                if (f != nullptr)
+                    fare += f->key.ticketprice;
+            }
+        }
+
+        cout << "\nLegs: " << distance[dest];
+        cout << "\nFare: PKR " << fare << endl;
+    }
+
+    // Print one route
+    void printRoute(int path[], int flights[],
+                    int legs, int fare) {
+
+        for (int i = 0; i <= legs; i++) {
+            cout << airport[path[i]];
+
+            if (i < legs)
+                cout << " --Flight "
+                     << flights[i] << "--> ";
+        }
+
+        cout << "\nLegs: " << legs;
+        cout << "\nFare: PKR " << fare << endl;
+    }
+
+    // DFS - Explore all routes
+    void dfsVisit(int current, int dest, int legs, int fare,
+                  int path[], int flights[], bool visited[],
+                  BST &tree, int &count, int &bestFare,
+                  int bestPath[], int bestFlights[],
+                  int &bestLegs) {
+
+        if (current == dest) {
+            count++;
+
+            cout << "\nRoute " << count << ":\n";
+            printRoute(path, flights, legs, fare);
+
+            if (fare < bestFare) {
+                bestFare = fare;
+                bestLegs = legs;
+
+                for (int i = 0; i <= legs; i++)
+                    bestPath[i] = path[i];
+
+                for (int i = 0; i < legs; i++)
+                    bestFlights[i] = flights[i];
+            }
+
+            return;
+        }
+
+        if (legs == 4)
+            return;
+
+        Edge *p = head[current];
+
+        while (p != nullptr) {
+            int next = p->destination;
+
+            if (!visited[next]) {
+                Node *f = tree.search(p->flightID);
+
+                if (f != nullptr) {
+                    visited[next] = true;
+
+                    path[legs + 1] = next;
+                    flights[legs] = p->flightID;
+
+                    dfsVisit(next, dest, legs + 1,
+                             fare + f->key.ticketprice,
+                             path, flights, visited, tree,
+                             count, bestFare, bestPath,
+                             bestFlights, bestLegs);
+
+                    visited[next] = false;
+                }
+            }
+
+            p = p->next;
+        }
+    }
+
+    // Start DFS and find cheapest route
+    void allRoutes(string from, string to, BST &tree) {
+        int s = getIndex(from);
+        int dest = getIndex(to);
+
+        if (s == -1 || dest == -1) {
+            cout << "Airport not found\n";
+            return;
+        }
+
+        bool visited[100] = {false};
+
+        int path[5], flights[4];
+        int bestPath[5], bestFlights[4];
+
+        int count = 0;
+        int bestFare = 999999999;
+        int bestLegs = 0;
+
+        visited[s] = true;
+        path[0] = s;
+
+        dfsVisit(s, dest, 0, 0, path, flights,
+                 visited, tree, count, bestFare,
+                 bestPath, bestFlights, bestLegs);
+
+        if (count == 0) {
+            cout << "No route available\n";
+            return;
+        }
+
+        cout << "\nCheapest Route:\n";
+
+        printRoute(bestPath, bestFlights,
+                   bestLegs, bestFare);
+    }
+
+    ~Graph() {
+        clearGraph();
+    }
+};
+
+//main
+int main() {
+    BST tree;
+    maxheap h;
+    Graph g;
+
+    // Load saved records when program starts
+    tree.loadfromBST();
+    h.load();
+
+    int choice;
+
+    do {
+        cout << "\n========== FLIGHT MANAGEMENT SYSTEM ==========\n";
+
+        cout << "\n--- MODULE 1: BST ---\n";
+        cout << "1. Add New Flight\n";
+        cout << "2. Search Flight by ID\n";
+        cout << "3. Delete Flight by ID\n";
+        cout << "4. Display All Flights\n";
+        cout << "5. Calculate Flight Duration and ETA\n";
+        cout << "6. Search Direct Route\n";
+        cout << "7. Save BST Flights\n";
+        cout << "8. Load BST Flights\n";
+        cout << "9. Update Flight Status\n";
+
+        cout << "\n--- MODULE 2: MAX HEAP ---\n";
+        cout << "10. View Next Flight\n";
+        cout << "11. Clear Flight for Takeoff\n";
+        cout << "12. Declare Emergency\n";
+        cout << "13. Report Delay\n";
+        cout << "14. Display Departure Board\n";
+        cout << "15. Save Heap Flights\n";
+
+        cout << "\n--- MODULE 3: GRAPH ---\n";
+        cout << "16. Build Airport Graph\n";
+        cout << "17. Display Graph\n";
+        cout << "18. Find Reachable Airports (BFS)\n";
+        cout << "19. Find Fewest Leg Route (BFS)\n";
+        cout << "20. Find All Routes and Cheapest Route (DFS)\n";
+
+        cout << "\n0. Exit\n";
+        cout << "\nEnter your choice: ";
+
+        cin >> choice;
+
+        // ==================================
+        // MODULE 1 - BST OPERATIONS
+        // ==================================
+
+        if (choice == 1) {
+            flight f;
+
+            cout << "Enter flight ID: ";
+            cin >> f.id;
+
+            if (tree.search(f.id) != nullptr) {
+                cout << "Duplicate ID!\n";
+            }
+            else {
+                cin.ignore();
+
+                cout << "Enter source: ";
+                getline(cin, f.source);
+
+                cout << "Enter destination: ";
+                getline(cin, f.destination);
+
+                cout << "Enter airline: ";
+                getline(cin, f.airline);
+
+                cout << "Enter departure time: ";
+                cin >> f.deptime;
+
+                cout << "Enter duration: ";
+                cin >> f.duration;
+
+                cout << "Enter ticket price: ";
+                cin >> f.ticketprice;
+
+                f.delaymin = 0;
+                f.arrtime = 0;
+                f.status = "Scheduled";
+                f.priority = 0;
+
+                tree.insert(f);
+                h.insertflight(f);
+
+                cout << "Flight added to BST and Heap!\n";
+            }
+        }
+
+        else if (choice == 2) {
+            int key;
+
+            cout << "Enter flight ID: ";
+            cin >> key;
+
+            Node *result = tree.search(key);
+
+            if (result != nullptr) {
+                cout << "Flight found!\n";
+                cout << "ID: " << result->key.id << endl;
+                cout << "Source: " << result->key.source << endl;
+                cout << "Destination: " << result->key.destination << endl;
+                cout << "Airline: " << result->key.airline << endl;
+                cout << "Status: " << result->key.status << endl;
+            }
+            else {
+                cout << "Flight not found\n";
+            }
+        }
+
+        else if (choice == 3) {
+            int key;
+
+            cout << "Enter flight ID to delete: ";
+            cin >> key;
+
+            if (tree.search(key) != nullptr) {
+                tree.deleteNode(key);
+                h.removeFlight(key);
+
+                cout << "Flight deleted from BST and Heap\n";
+            }
+            else {
+                cout << "Flight not found\n";
+            }
+        }
+
+        else if (choice == 4) {
+            if (tree.root == nullptr)
+                cout << "No flights in database\n";
+            else
+                tree.display(tree.root);
+        }
+
+        else if (choice == 5) {
+            int key;
+
+            cout << "Enter flight ID: ";
+            cin >> key;
+
+            Node *result = tree.search(key);
+
+            if (result != nullptr) {
+                if (result->key.status == "Cancelled") {
+                    cout << "Flight is cancelled\n";
+                }
+                else {
+                    result->key.arrtime =
+                        h.calcarrival(result->key.deptime,
+                                      result->key.duration,
+                                      result->key.delaymin);
+
+                    cout << "Arrival time: "
+                         << result->key.arrtime << endl;
+                }
+            }
+            else {
+                cout << "Flight not found\n";
+            }
+        }
+
+        else if (choice == 6) {
+            string src, dst;
+
+            cin.ignore();
+
+            cout << "From: ";
+            getline(cin, src);
+
+            cout << "To: ";
+            getline(cin, dst);
+
+            tree.routesearch(tree.root, src, dst);
+        }
+
+        else if (choice == 7) {
+            ofstream file("flights.txt");
+
+            if (!file.is_open()) {
+                cout << "File cannot open\n";
+            }
+            else {
+                tree.savefromBST(tree.root, file);
+                file.close();
+
+                cout << "BST flights saved\n";
+            }
+        }
+
+        else if (choice == 8) {
+            tree.loadfromBST();
+
+            // Add newly loaded BST records to the heap
+            Node *stack[1000];
+            int top = -1;
+
+            Node *current = tree.root;
+
+            while (current != nullptr || top != -1) {
+                while (current != nullptr) {
+                    stack[++top] = current;
+                    current = current->left;
+                }
+
+                current = stack[top--];
+
+                if (current->key.status != "Cancelled")
+                    h.insertflight(current->key);
+
+                current = current->right;
+            }
+        }
+
+        else if (choice == 9) {
+            int key, option;
+
+            cout << "Enter flight ID: ";
+            cin >> key;
+
+            Node *result = tree.search(key);
+
+            if (result == nullptr) {
+                cout << "Flight not found\n";
+            }
+            else {
+                cout << "1. Early\n";
+                cout << "2. Delayed\n";
+                cout << "3. Cancelled\n";
+                cout << "Enter choice: ";
+                cin >> option;
+
+                if (option == 1) {
+                    int minutes;
+
+                    cout << "Enter minutes early: ";
+                    cin >> minutes;
+
+                    result->key.status = "Early";
+                    result->key.delaymin = -minutes;
+                }
+                else if (option == 2) {
+                    int minutes;
+
+                    cout << "Enter delay minutes: ";
+                    cin >> minutes;
+
+                    result->key.status = "Delayed";
+                    result->key.delaymin += minutes;
+                }
+                else if (option == 3) {
+                    result->key.status = "Cancelled";
+                    result->key.delaymin = 0;
+                    result->key.arrtime = 0;
+                }
+                else {
+                    cout << "Invalid choice\n";
+                }
+
+                if (option >= 1 && option <= 3) {
+                    if (option == 3)
+                        h.removeFlight(key);
+                    else
+                        h.updateFlight(result->key);
+
+                    cout << "Flight status updated\n";
+                }
+            }
+        }
+
+        // ==================================
+        // MODULE 2 - MAX HEAP OPERATIONS
+        // ==================================
+
+        else if (choice == 10) {
+            if (h.count == 0) {
+                cout << "No waiting flights\n";
+            }
+            else {
+                flight fl = h.f[1];
+
+                cout << "\nNext Flight: " << fl.id;
+                cout << "\nSource: " << fl.source;
+                cout << "\nDestination: " << fl.destination;
+                cout << "\nAirline: " << fl.airline;
+                cout << "\nDeparture: " << fl.deptime;
+                cout << "\nArrival: "
+                     << h.calcarrival(fl.deptime,
+                                      fl.duration,
+                                      fl.delaymin);
+                cout << "\nStatus: " << fl.status;
+                cout << "\nPriority: " << fl.priority << endl;
+            }
+        }
+
+        else if (choice == 11) {
+            if (h.count > 0) {
+                int id = h.f[1].id;
+
+                h.heapextract();
+
+                // The flight remains in BST as a master record.
+                // It is removed from the active heap.
+                cout << "Flight " << id << " taken off the heap\n";
+            }
+            else {
+                cout << "Heap is empty\n";
+            }
+        }
+
+        else if (choice == 12) {
+            int id;
+
+            cout << "Enter flight ID: ";
+            cin >> id;
+
+            int index = h.searchflight(id);
+
+            if (index == -1) {
+                cout << "Flight not found in heap\n";
+            }
+            else {
+                h.f[index].status = "Emergency";
+
+                Node *result = tree.search(id);
+
+                if (result != nullptr)
+                    result->key.status = "Emergency";
+
+                h.updateFlight(h.f[index]);
+
+                cout << "Emergency declared\n";
+            }
+        }
+
+        else if (choice == 13) {
+            int id, delay;
+
+            cout << "Enter flight ID: ";
+            cin >> id;
+
+            int index = h.searchflight(id);
+
+            if (index == -1) {
+                cout << "Flight not found in heap\n";
+            }
+            else {
+                cout << "Enter delay in minutes: ";
+                cin >> delay;
+
+                h.f[index].delaymin += delay;
+
+                if (h.f[index].status != "Emergency")
+                    h.f[index].status = "Delayed";
+
+                Node *result = tree.search(id);
+
+                if (result != nullptr) {
+                    result->key.delaymin = h.f[index].delaymin;
+                    result->key.status = h.f[index].status;
+                    result->key.arrtime = 0;
+                }
+
+                flight updated = h.f[index];
+                h.updateFlight(updated);
+
+                cout << "Delay updated\n";
+            }
+        }
+
+        else if (choice == 14) {
+            h.displayBoard();
+        }
+
+        else if (choice == 15) {
+            h.save();
+        }
+
+        // ==================================
+        // MODULE 3 - GRAPH OPERATIONS
+        // ==================================
+
+        else if (choice == 16) {
+            g.buildGraph(tree, h);
+        }
+
+        else if (choice == 17) {
+            g.displayGraph(tree);
+        }
+
+        else if (choice == 18) {
+            string name;
+
+            cin.ignore();
+
+            cout << "Enter starting airport: ";
+            getline(cin, name);
+
+            g.reachableAirports(name);
+        }
+
+        else if (choice == 19) {
+            string from, to;
+
+            cin.ignore();
+
+            cout << "Enter source airport: ";
+            getline(cin, from);
+
+            cout << "Enter destination airport: ";
+            getline(cin, to);
+
+            g.fewestLegRoute(from, to, tree);
+        }
+
+        else if (choice == 20) {
+            string from, to;
+
+            cin.ignore();
+
+            cout << "Enter source airport: ";
+            getline(cin, from);
+
+            cout << "Enter destination airport: ";
+            getline(cin, to);
+
+            g.allRoutes(from, to, tree);
+        }
+
+        else if (choice == 0) {
+            // Save both structures before exit
+            ofstream file("flights.txt");
+
+            if (file.is_open()) {
+                tree.savefromBST(tree.root, file);
+                file.close();
+            }
+
+            h.save();
+
+            cout << "Exiting program...\n";
+        }
+
+        else {
+            cout << "Invalid choice\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
