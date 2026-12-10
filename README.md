@@ -205,9 +205,10 @@ The repository includes practical implementations and applications of the follow
 Data-Structures/
 │
 ├── flight_management_project/
-│   ├── Module1-flightproject.cpp
-│   ├── Module2-flightproject.cpp
-│   └── Module3_integratedwith1,2.cpp
+│   ├── module1.cpp
+│   ├── module2.cpp
+│   └── integrated_module_1_2.cpp
+│   └── module3_integrated_with_1_2.cpp
 │
 ├── campus_food_court.cpp
 ├── palindrome_stack_queue.cpp
@@ -258,9 +259,10 @@ program.exe
 
 The Flight Management System contains three modules:
 
-- `Module1-flightproject.cpp` – Binary Search Tree (BST)
-- `Module2-flightproject.cpp` – Max Heap
-- `Module3_integratedwith1,2.cpp` – Integrated project with BST, Max Heap, and Graph
+- `module1.cpp` – Binary Search Tree (BST)
+- `module2.cpp` – Max Heap
+- `integrated_module_1_2` -BST and Heap
+- `module3_integrated_with_1_2.cpp` – Integrated project with BST, Max Heap, and Graph
 
 Open the required module inside the `flight_management_project` folder and compile it separately.
 
